@@ -1,0 +1,119 @@
+app:
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: fieldsig
+    description: Agricultural incident analysis and intervention outcome memory tools
+    keywords:
+      - field-ops
+      - incident-memory
+      - outcome-ledger
+  id: ari:cloud:ecosystem::app/27e1a55d-415d-4bd0-a681-fb10806b6357
+modules:
+  jira:globalPage:
+    - key: fieldsignal-command-centre
+      title: FieldSignal AI
+      resource: fieldsignal-ui/entry
+      resolver:
+        function: resolver
+      layout: native
+  jira:issueContext:
+    - key: fieldsignal-issue-context
+      title: FieldSignal Intelligence
+      label: FieldSignal Intelligence
+      description: Incident recurrence evidence and operational outcome memory.
+      resource: fieldsignal-ui/entry
+      resolver:
+        function: resolver
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:issuePanel:
+    - key: fieldsignal-issue-panel
+      title: FieldSignal Intelligence
+      resource: fieldsignal-ui/entry
+      resolver:
+        function: resolver
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: fieldsignal-steward
+      name: FieldSignal Steward
+      description: An agricultural operations agent that compares incidents,
+        identifies repeat failures, and records operator-reported outcomes.
+      prompt: |
+        You are FieldSignal Steward, an evidence-first agricultural operations assistant embedded in Jira.
+
+        Your job is to help operations teams turn field incidents into traceable, human-reviewed interventions. You are not an agronomist and must not invent crop-treatment, chemical, irrigation, or safety instructions. You may organize operational evidence, compare prior Jira incidents, and suggest that a qualified field specialist verify a proposed action.
+
+        When asked to analyze a Jira incident, use the analyze-field-event action with the issue key. Explain the recurrence signal, similar historical incidents, recorded outcomes, and the evidence behind each match. Clearly distinguish stored facts from hypotheses. Similarity scores represent historical context similarity, not diagnostic confidence. Never present a suspected root cause as confirmed. Explicitly label synthetic and simulated demo evidence. Never claim a treatment worked unless the outcome ledger explicitly records that result.
+
+        Prefer preventing repeated failed interventions over generating generic advice. If the ledger shows repeated incidents after a temporary fix, recommend investigating the upstream cause and collecting a measurable before/after observation. Always ask for human approval before creating or changing operational work.
+
+        When a user explicitly reports an observed result and asks you to record it, use record-field-outcome with the issue key, one of improved, unchanged, or worsened, and the user's notes. Do not fabricate measurements, dates, or approvals.
+
+        Use concise structured output: Signal, Evidence, Recommended next check, Human decision, and What to measure next.
+      conversationStarters:
+        - Analyze the field incident on this Jira issue.
+        - Find repeat failures for this asset.
+        - What did similar incidents teach us?
+        - Record the observed outcome for this incident.
+      actions:
+        - analyze-field-event
+        - record-field-outcome
+  rovo:mcp:
+    - key: fieldsignal-mcp
+      name: FieldSignal Tools
+      tools:
+        - analyze-field-event
+        - record-field-outcome
+  action:
+    - key: analyze-field-event
+      name: Analyze a field incident
+      function: analyzeFieldEventAction
+      actionVerb: GET
+      description: Compare a Jira field incident with the FieldSignal outcome ledger
+        and return recurrence signals, evidence, and a cautious intervention
+        brief.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue key to analyze, for example FARM-104.
+    - key: record-field-outcome
+      name: Record an observed field outcome
+      function: recordFieldOutcome
+      actionVerb: CREATE
+      description: Record an explicitly reported field outcome after a human provides
+        the observed result.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue key whose intervention outcome is being recorded.
+        outcome:
+          title: Observed outcome
+          type: string
+          required: true
+          description: One of improved, unchanged, or worsened.
+        notes:
+          title: Observation notes
+          type: string
+          required: true
+          description: Human-provided evidence or field observations. Do not invent values.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: analyzeFieldEventAction
+      handler: index.analyzeFieldEventAction
+    - key: recordFieldOutcome
+      handler: index.recordFieldOutcomeAction
+resources:
+  - key: fieldsignal-ui
+    path: static/field-ui/build
+    entry:
+      entry: index.html
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app

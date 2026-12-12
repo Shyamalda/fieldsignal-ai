@@ -1,0 +1,17 @@
+node_modules/
+.forge/
+coverage/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+build/
+.env
+.env.*
+*.backup
+*.bak
+*-backup
+.DS_Store

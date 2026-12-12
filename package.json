@@ -1,0 +1,17 @@
+{
+  "name": "fieldsignal-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A recurrence-aware intervention outcome ledger for agricultural operations teams, built on Atlassian Forge.",
+  "scripts": {
+    "test": "node --test",
+    "build:ui": "npm --prefix static/field-ui run build",
+    "lint": "forge lint",
+    "deploy": "npm run build:ui && forge deploy -e development"
+  },
+  "dependencies": {
+    "@forge/api": "latest",
+    "@forge/kvs": "latest",
+    "@forge/resolver": "latest"
+  }
+}
